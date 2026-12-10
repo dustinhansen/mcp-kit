@@ -258,6 +258,57 @@ other setting here to check it against this page. The npm trusted publisher
 names the repository too, and it has to be replaced (see Trusted Publisher
 under npm package).
 
+### After recreating the repository
+
+I deleted this repository and recreated it under the same name once, to drop
+the history from before it went public. The recreated repository starts from a
+single commit, `baf9a37`, with the same tree as the old 0.8.0 commit,
+`1044068`. Recreating costs more than a transfer, so read this before doing it
+again.
+
+**Settings:** A recreated repository starts from GitHub's defaults, so apply
+every section below again with its commands, Features and the UI-only settings
+included, and `GET` each one to check it. I exported the old settings first,
+but my export missed 5 of them, and all 5 came back off. Immutable releases is
+under Releases and tags. Private vulnerability reporting, Dependabot alerts,
+automated security fixes and CodeQL default setup are under Security. 4 of the
+5 aren't in the `gh api repos/dustinhansen/mcp-kit` response at all, and
+automated security fixes shows up there only as `dependabot_security_updates`
+in its `security_and_analysis` block.
+
+**The 0.8.0 tag:** 0.8.0 has no git tag and no GitHub release in the recreated
+repository, because GitHub won't create a tag that an immutable release used,
+even in a new repository with the old one's name. Pushing `v0.8.0` failed with
+`GH013`, "creations being restricted". npm still holds 0.8.0, and its
+provenance names `1044068`, which the recreated repository doesn't have. Its
+source is the same tree as `baf9a37`. The next release takes a new version,
+since npm won't take 0.8.0 again either.
+
+**Server pins:** A recreate gives every commit a new SHA. Each server calls
+`server-release.yml` by commit SHA, so every server's `uses:` line has to move
+to a commit in the recreated repository before its next release. A pin to a
+commit that no longer exists can't load the workflow. Since there's no
+`v0.8.0` tag to find the commit by, I moved the servers on 0.8.0 to
+`baf9a37`, with the comment `# v0.8.0`.
+
+**Trusted publisher:** npm's trusted publisher names the repository by owner
+and name, and it still read Valid after the recreate. Only a release proves it,
+because the first release from a recreated repository is the first publish
+through it. Watch that release's `npm` job in step 3. If the job can't stage
+through OIDC, recreate the trusted publisher (see Trusted Publisher under npm
+package).
+
+**Releases rebuilt by hand:** `release.yml` runs on every published release.
+An old release whose tag GitHub still takes, one that was never immutable, can
+be published again in a recreated repository. Turn Actions off before you do,
+so the workflow doesn't try to stage a version npm already holds:
+
+```sh
+gh api -X PUT repos/dustinhansen/mcp-kit/actions/permissions -F enabled=false
+```
+
+Then turn it back on with the commands under Actions.
+
 ### Ruleset on `main`
 
 The CI check is required, and the branch must be up to date with `main`.
