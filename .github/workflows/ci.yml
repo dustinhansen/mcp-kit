@@ -1,0 +1,40 @@
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+  # So the release workflow runs these same checks before it publishes.
+  workflow_call:
+
+# The token can read the checkout and nothing else, and no step reads a
+# secret, so a pull request from a fork runs every check.
+permissions:
+  contents: read
+
+# Cancel a stale run when a PR branch is pushed again. Any other run is never
+# cancelled once it has started. The group starts with a literal rather than
+# github.workflow: in a called workflow, github.workflow is the caller's name,
+# and a group equal to the caller's own would deadlock.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # The strict type checks and the offline suite, on the newest Node 22.
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test

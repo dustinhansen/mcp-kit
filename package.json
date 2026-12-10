@@ -1,0 +1,50 @@
+{
+  "name": "@dustinhansen/mcp-kit",
+  "version": "0.8.0",
+  "description": "Build checks for MCP server repos: the prose sweeps that keep docs, comments and strings in one plain voice, and the packaging checks that hold what a repo ships to what its docs and metadata say.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "imports": {
+    "#dist/*.js": {
+      "types": "./src/*.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc",
+    "test": "npm run build && node --test 'test/**/*.test.ts'",
+    "typecheck": "tsc --noEmit && tsc --project test",
+    "prepack": "npm run build"
+  },
+  "author": "Dustin Hansen",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dustinhansen/mcp-kit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/dustinhansen/mcp-kit/issues"
+  },
+  "homepage": "https://github.com/dustinhansen/mcp-kit#readme",
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "typescript": "5.9.3"
+  }
+}

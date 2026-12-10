@@ -1,0 +1,66 @@
+name: Bug report
+description: A check flags a line it shouldn't, misses one it should, or fails to run
+labels: ["needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please don't report security vulnerabilities here. See
+        [SECURITY.md](https://github.com/dustinhansen/mcp-kit/blob/main/SECURITY.md)
+        for the private reporting path.
+
+        This is a best-effort project. See
+        [CONTRIBUTING.md](https://github.com/dustinhansen/mcp-kit/blob/main/CONTRIBUTING.md)
+        for what that means.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened, and what did you expect instead?
+      description: >
+        Paste the finding the check returned, or the error if it threw. Say
+        which line it should or shouldn't have flagged.
+    validations:
+      required: true
+
+  - type: textarea
+    id: call
+    attributes:
+      label: The check and its options
+      description: The function you called and the options you passed it.
+      render: ts
+    validations:
+      required: true
+
+  - type: textarea
+    id: file
+    attributes:
+      label: The smallest file that shows it
+      description: The lines of the doc, source or workflow the check read. A few lines is enough.
+      render: text
+    validations:
+      required: false
+
+  - type: input
+    id: kit-version
+    attributes:
+      label: mcp-kit version
+      description: The version in your package-lock.json.
+    validations:
+      required: true
+
+  - type: input
+    id: node-version
+    attributes:
+      label: Node and npm versions
+      description: The output of `node --version` and `npm --version`.
+    validations:
+      required: true
+
+  - type: textarea
+    id: anything-else
+    attributes:
+      label: Anything else
+      description: How you run the check (node --test, another runner or a script), your OS, or anything else that seems relevant.
+    validations:
+      required: false

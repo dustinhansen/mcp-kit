@@ -1,0 +1,89 @@
+name: release
+
+# A GitHub release published by hand is the only trigger. npm's trusted
+# publisher pins this file's name, and keeping the write scope here keeps
+# ci.yml free of it.
+on:
+  release:
+    types: [published]
+
+# The npm job asks for its own scope below. Everything else gets the
+# checkout's read.
+permissions:
+  contents: read
+
+# One run per tag, never cancelled, so a staged publish is never cut off
+# halfway.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # The same checks a pull request runs, against the tagged commit.
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  # The tag is v plus package.json's version, and the release's prerelease
+  # flag agrees with the version. The npm job trusts both. The check is the
+  # kit's own release-tag check, so it runs from the built dist/.
+  verify:
+    needs: ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # No dependency cache: a release job installs from the lockfile alone.
+      # setup-node turns one on by itself when package.json names a
+      # packageManager, so both release jobs turn it off.
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run build
+      - env:
+          TAG: ${{ github.ref_name }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: node scripts/verify-release-tag.ts "$TAG" "$PRERELEASE"
+
+  # Trusted publishing, with provenance (publishConfig.provenance refuses a
+  # publish without it). npm authenticates through the OIDC exchange alone, so
+  # the job reads no secret. The version is staged, not published: it goes live
+  # only once someone with publish rights approves it on npm with 2FA, which no
+  # workflow can do.
+  #
+  # Skipped while the repository is private, because npm generates no
+  # provenance from a private repository. A private release runs ci and verify
+  # and publishes nothing.
+  npm:
+    needs: verify
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Node 24 ships an npm new enough for trusted publishing and npm stage.
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Check npm can stage through OIDC
+        run: |
+          IFS=. read -r major minor _ <<< "$(npm --version)"
+          if (( major < 11 || (major == 11 && minor < 15) )); then
+            echo "npm $(npm --version) is older than 11.15.0, the first with npm stage" >&2
+            exit 1
+          fi
+      # prepack builds dist/ from the checkout before npm packs it.
+      - run: npm ci
+      - env:
+          DIST_TAG: ${{ github.event.release.prerelease && 'next' || 'latest' }}
+        run: npm stage publish --tag "$DIST_TAG"
